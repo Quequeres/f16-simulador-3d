@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>F-16 </title>
+    <style>
+        body { margin: 0; overflow: hidden; }
+        canvas { display: block; }
+    </style>
+    <script type="importmap">
+        {
+          "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+          }
+        }
+    </script>
+</head>
+<body>
+<!-- MENÚ DE INICIO -->
+<div id="menu-inicio" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 20, 30, 0.9); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 100; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: white;">
+    <h1 style="font-size: 3.5rem; margin-bottom: 10px; letter-spacing: 3px; text-shadow: 0 0 10px #00d2ff;">F-16 SIMULADOR DE VUELO </h1>
+    <p style="color: #8a9ba8; margin-bottom: 30px;">   </p> 
+
+    
+    <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 8px; margin-bottom: 30px; border: 1px solid rgba(255,255,255,0.1);">
+        <p style="margin: 5px 0;"><strong>W / S :</strong> Aumentar / Disminuir Motor</p>
+        <p style="margin: 5px 0;"><strong>Numpad 8 / 2 :</strong> Cabeceo (Arriba / Abajo)</p>
+        <p style="margin: 5px 0;"><strong>Numpad 4 / 6 :</strong> Guiñada (Izquierda / Derecha)</p>
+        <p style="margin: 5px 0;"><strong>Numpad 1 / 3 :</strong> Tren de Aterrizaje (Retraer / Desplegar)</p>
+        <p style="margin: 5px 0;"><strong>E, D, F, S :</strong> Cambiar Vistas de Cámara</p>
+    </div>
+    
+    <button id="btn-iniciar" style="padding: 15px 40px; font-size: 1.2rem; font-weight: bold; color: #050505; background: #00d2ff; border: none; border-radius: 5px; cursor: pointer; box-shadow: 0 0 15px #00d2ff; transition: 0.3s;" onmouseover="this.style.background='#fff'; this.style.boxShadow='0 0 25px #fff';" onmouseout="this.style.background='#00d2ff'; this.style.boxShadow='0 0 15px #00d2ff';">
+        INICIAR VUELO
+    </button>
+</div>
+
+<!-- PANTALLA DE GAME OVER -->
+<div id="pantalla-gameover" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(150, 10, 10, 0.4); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 100; font-family: sans-serif; color: white; backdrop-filter: blur(5px);">
+    <h1 style="font-size: 4rem; color: #ff3333; text-shadow: 0 0 20px #000; margin-bottom: 10px;">¡AVIÓN DESTRUIDO!</h1>
+    <p style="font-size: 1.2rem; margin-bottom: 30px; text-shadow: 1px 1px 2px #000;">Has colisionado contra el terreno.</p>
+    <button id="btn-reiniciar" style="padding: 12px 30px; font-size: 1.1rem; color: white; background: #222; border: 2px solid white; border-radius: 5px; cursor: pointer; transition: 0.3s;" onmouseover="this.style.background='white'; this.style.color='black';" onmouseout="this.style.background='#222'; this.style.color='white';">
+        REINTENTAR
+    </button>
+</div>
+<script type="module">
+    import * as THREE from 'three';
+    import { Sky } from 'three/addons/objects/Sky.js';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js'; 
+    let jI = false;
+    let jT = false;
+document.getElementById('btn-iniciar').addEventListener('click', () => {
+    document.getElementById('menu-inicio').style.display = 'none';
+    jI = true;
+});
+
+document.getElementById('btn-reiniciar').addEventListener('click', () => {
+    fG.position.set(0, 0, 0);
+    fG.rotation.set(0, 0, 0);
+    velocity = 0;
+    jT = false;
+    document.getElementById('pantalla-gameover').style.display = 'none';
+});
+    const es = new THREE.Scene();
+    es.background = new THREE.Color(0xADD8E6); 
+    const ca = new THREE.PerspectiveCamera(90, window.innerWidth / window.innerHeight, 0.1, 1000); 
+    ca.position.set(10, 5, 20); 
+    const re = new THREE.Clock(); 
+    const rend = new THREE.WebGLRenderer({ antialias: true });
+    rend.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(rend.domElement);
+    const con = new OrbitControls(ca, rend.domElement); 
+    con.enableDamping = true; 
+    con.dampingFactor = 0.05;
+    con.minPolarAngle = 0;
+    con.maxPolarAngle = Math.PI;
+    con.target.set(0, 0, 0); 
+    con.update();
+    function cMa(geom, ma) {return new THREE.Mesh(geom, ma);}
+    const jM = new THREE.MeshPhongMaterial({color: 0xf4f4f4,specular: 0x444444,shininess: 50,side: THREE.DoubleSide});
+    const cM = new THREE.MeshPhongMaterial({color: 0xB2F2F7,transparent: true,opacity: 0.95,specular: 0xFFFFFF,shininess: 150});
+    const nM = new THREE.MeshPhongMaterial({color: 0x7D807C,specular: 0x444444,shininess: 50,side: THREE.DoubleSide});
+    function CGeI() {
+        const la = 7.0; 
+        const se = 15;        
+        const SeRa = 32;
+        const an = 2.4;
+        const al = 1.2; 
+        const ver = [];
+        const ind = [];
+        for (let i = 0; i <= se; i++) {
+            const lNorm = i / se; 
+            const zPos = lNorm * la; 
+            const esc = 1.0 - (lNorm * 0.3); 
+            for (let j = 0; j < SeRa; j++) {
+                const t = j / (SeRa - 1); 
+                let x, y;
+                if (t <= 0.5) {
+                    const lT = t / 0.5;
+                    x = (-an / 2) + (an * lT);
+                    y = al / 2;
+                } else {
+                    const lT = (t - 0.5) / 0.5;
+                    const an = lT * Math.PI;
+                    x = (an / 2) * Math.cos(an);
+                    y = (al / 2) - (al * Math.sin(an));
+                }
+                ver.push(x * esc, y * esc, zPos);
+            }
+        }
+        for (let i = 0; i < se; i++) {
+            for (let j = 0; j < SeRa - 1; j++) {
+                const i0 = i * SeRa + j;
+                const i1 = i * SeRa + (j + 1);
+                const i2 = (i + 1) * SeRa + j;
+                const i3 = (i + 1) * SeRa + (j + 1);
+                ind.push(i0, i1, i3);
+                ind.push(i0, i3, i2);
+            }
+            const uIdx = (i + 1) * SeRa - 1;
+            const pIdx = i * SeRa;
+            const sUIdx = (i + 2) * SeRa - 1;
+            const sPIdx = (i + 1) * SeRa;
+            ind.push(uIdx, pIdx, sPIdx);
+            ind.push(uIdx, sPIdx, sUIdx);
+        }
+        const aC = (isFront) => {
+            const offset = isFront ? 0 : se * SeRa;
+            const IdxC = ver.la / 3;
+            const z = isFront ? 0 : la;
+            const s = isFront ? 1.0 : (1.0 - 0.3);
+            ver.push(0, 0, z);  
+            for (let j = 0; j < SeRa; j++) {
+                const ac = offset + j;
+                const sig = offset + ((j + 1) % SeRa);
+                if (isFront) {
+                    ind.push(IdxC, sig, ac);
+                } else {
+                    ind.push(IdxC, ac, sig);
+                }
+            }
+        };
+        aC(false); 
+        const geo = new THREE.BufferGeometry();
+        geo.setIndex(ind);
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(ver, 3));
+        geo.computeVertexNormals();
+        return geo;
+    }
+    function CN() {
+        const NLa = 4;
+        const RBa = 0.9;
+        const SAx = 20;
+        const SRa = 12;
+        const ver = [];
+        const ind = [];
+        for (let i = 0; i <= SAx; i++) {
+            const xNorm = i / SAx; 
+            const xPos = NLa * xNorm - (NLa / 2); 
+            let ra;
+            if (i === SAx) {
+                ra = 0;
+            } else {
+                ra = RBa * Math.sqrt(1 - xNorm); 
+            }
+
+            for (let j = 0; j < SRa; j++) {
+                const ang = j / SRa * Math.PI * 2;
+                const y = Math.sin(ang) * ra;
+                const z = Math.cos(ang) * ra;
+                ver.push(xPos, y, z);
+            }
+        }
+        for (let i = 0; i < SAx; i++) {
+            for (let j = 0; j < SRa; j++) {
+                const i0 = i; 
+                const i1 = i + 1; 
+                const j0 = j; 
+                const j1 = (j + 1) % SRa; 
+                const idxA = i0 * SRa + j0;
+                const idxB = i0 * SRa + j1;
+                if (i1 < SAx) {
+                    const idxC = i1 * SRa + j0;
+                    const idxD = i1 * SRa + j1;
+                    ind.push(idxA, idxB, idxD);
+                    ind.push(idxA, idxD, idxC);
+                } else {
+                    const tipIndex = SAx * SRa; 
+                    ind.push(idxA, idxB, tipIndex);
+                }
+            }
+        }
+
+        ver.push(NLa / 2, 0, 0); 
+        const geo = new THREE.BufferGeometry();
+        geo.setIndex(ind);
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(ver, 3));
+        geo.computeVertexNormals();
+        geo.rotateY(Math.PI );
+        return geo;
+    }
+    function cCa() {
+        const cLar = 5;
+        const mRa = 0.9;
+        const aSeg = 16; 
+        const rSeg = 18; 
+        const ver = [];
+        const indi = [];
+        for (let i = 0; i <= aSeg; i++) {
+            const xNorm = i / aSeg; 
+            const xPos = xNorm * cLar - (cLar / 2); 
+            const ra = mRa * Math.sin(xNorm * Math.PI); 
+            for (let j = 0; j < rSeg; j++) {
+                const ang = j / rSeg * Math.PI * 2;
+                const y = Math.sin(ang) * ra;
+                const z = Math.cos(ang) * ra;
+                ver.push(xPos, y, z);
+            }
+        }
+        for (let i = 0; i < aSeg; i++) {
+            for (let j = 0; j < rSeg; j++) {
+                const i0 = i; 
+                const i1 = i + 1; 
+                const j0 = j; 
+                const j1 = (j + 1) % rSeg; 
+                const idxA = i0 * rSeg + j0;
+                const idxB = i0 * rSeg + j1;
+                const idxC = i1 * rSeg + j0;
+                const idxD = i1 * rSeg + j1;
+                indi.push(idxA, idxB, idxD);
+                indi.push(idxA, idxD, idxC);
+            }
+        }
+        const geo= new THREE.BufferGeometry();
+        geo.setIndex(indi);
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(ver, 3));
+        geo.computeVertexNormals();
+        return geo;
+    }
+
+    const fG = new THREE.Group();
+    const fus = new THREE.CylinderGeometry(0.9, 1.2, 12); 
+    const fusP = cMa(fus, jM);
+    fusP.position.set(2.0, 0, 0);
+    fusP.rotation.z = Math.PI / 2;
+    const naG = CN();
+    const nar= cMa(naG, nM);
+    nar.position.set(-6, 0, 0); 
+    const pa = new THREE.CylinderGeometry(0.02, 0.1, 5); 
+    const pana = cMa(pa, nM);
+    pana.rotation.z = Math.PI / 2;
+    pana.position.set(-1.0, 0, 0);
+    nar.add(pana);   
+    const Toa = CGeI();
+    const aiT = cMa(Toa, jM);
+    aiT.position.set(-2, 1.3, 0); 
+    aiT.rotation.y = Math.PI/2; 
+    aiT.rotation.z = Math.PI; 
+    const Colcor = 2.5; const Colal = 4.0; const Colesp = 0.5; const Colrel = 0.6; 
+    const Colf = new THREE.Shape(); 
+    Colf.moveTo(0, 0); 
+    Colf.bezierCurveTo(Colcor * 0.1, Colesp * 0.8, Colcor * 0.5, Colesp, Colcor, 0);
+    Colf.bezierCurveTo(Colcor * 0.5, -Colesp * 0.8, Colcor * 0.1, -Colesp * 0.1, 0, 0);
+    const ColGe = new THREE.ExtrudeGeometry(Colf, { depth: Colal, bevelEnabled: false });
+    const ColPo = ColGe.getAttribute('position');
+    const ColVtx = new THREE.Vector3(); 
+    for (let i = 0; i < ColPo.count; i++) {
+        ColVtx.fromBufferAttribute(ColPo, i); 
+        const zNorm = ColVtx.z / Colal;
+        const sca = 1 - zNorm * (1 - Colrel);
+        ColVtx.x *= sca; ColVtx.y *= sca;
+        ColPo.setXYZ(i, ColVtx.x, ColVtx.y, ColVtx.z);
+    }
+    ColPo.needsUpdate = true; ColGe.computeVertexNormals();
+    const Colfin = new THREE.Mesh(ColGe, jM);
+    Colfin.rotation.x = Math.PI / 2; Colfin.rotation.z = Math.PI; 
+    Colfin.scale.z= 1.5;
+    Colfin.position.set(8, 0.5, 0); 
+    const ColhBa = new THREE.Mesh(ColGe, jM);
+    ColhBa.rotation.y = -Math.PI / 2; 
+    const Esd = ColhBa.clone();
+    Esd.scale.y = 0.5; Esd.position.set(8.5, 0, 1); 
+    Esd.rotation.x = Math.PI ; Esd.rotation.y = Math.PI ;
+    const Esi = ColhBa.clone();
+    Esi.scale.y = -0.5; Esi.position.set(8.5, 0, -1); 
+    Esi.rotation.y = Math.PI ; 
+    const moG = new THREE.CylinderGeometry(1.2, 0.8, 3, 10);
+    const mo = cMa(moG, jM);
+    mo.rotation.x = Math.PI / 2;
+    mo.position.set(7.5, 0, 0);
+    mo.rotation.z = Math.PI / 2;    
+    const acor = 8; const esp = 1.0; const env = 20; const coni = 0.5; 
+    const PerAe = new THREE.Shape(); 
+    PerAe.moveTo(0, 0);  
+    PerAe.bezierCurveTo(acor * 0.1, esp * 0.01, acor * 0.5, esp, acor, 0);
+    PerAe.bezierCurveTo(acor * 0.5, -esp * 0.8, acor * 0.1, -esp * 0.1, 0, 0);
+    const Alge = new THREE.ExtrudeGeometry(PerAe, { depth: env, bevelEnabled: false });
+    const Atpo = Alge.getAttribute('position');
+    const vtx = new THREE.Vector3(); 
+    for (let i = 0; i < Atpo.count; i++) {
+        vtx.fromBufferAttribute(Atpo, i); 
+        const zNorm = vtx.z / env; 
+        const sca = 1 - zNorm * (1 - coni); 
+        const xFa = 1 - zNorm * 0.7; 
+        vtx.x *= sca * xFa; 
+        const EspE = Math.max(0.01, (1 - zNorm)); 
+        vtx.y *= sca * EspE; 
+        Atpo.setXYZ(i, vtx.x, vtx.y, vtx.z);
+    }
+    Atpo.needsUpdate = true; Alge.computeVertexNormals();
+    const MeT = env / 2;
+    const AldeM = new THREE.Mesh(Alge, jM);
+    AldeM.position.set(6, 0, MeT-9);
+    AldeM.rotation.y = Math.PI ; AldeM.scale.z = 0.5
+    const AlizM = AldeM.clone();
+    AlizM.scale.z = -0.5;
+    AlizM.position.set(6, 0, -MeT+9);
+    const Cageo = cCa();
+    const Caaba = cMa(Cageo, cM);
+    Caaba.position.set(-1, -0.9, 0); 
+    Caaba.rotation.z = -Math.PI/22 ;
+    const taiG = cCa();
+    const tai = cMa(taiG, jM);
+    tai.position.set( 2,  0.8, 3); 
+    tai.scale.z=  1;
+    tai.scale.y=  0.8;
+    tai.scale.x=  1.5;
+    const tadG = cCa();
+    const tad = cMa(tadG, jM);
+    tad.position.set( 2,  0.8, -3); 
+    tad.scale.z=  1;
+    tad.scale.y=  0.8;
+    tad.scale.x=  1.5;
+    function creRu(px, py, pz) {
+        const RGrup = new THREE.Group();
+        const ru = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.4, 16), new THREE.MeshPhongMaterial({ color: 0x111111 }));
+        ru.rotation.x = Math.PI / 2;
+        const ba = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2), new THREE.MeshPhongMaterial({ color: 0xcccccc }));
+        ba.position.y = -1;
+        RGrup.add(ru, ba);
+        RGrup.position.set(px, py, pz);
+        return RGrup;
+    }
+    const rueF = creRu(-4, 2.5, 0); 
+    const rueTI = creRu(4, 2.5, 2.5); 
+    const rueTD = creRu(4, 2.5, -2.5); 
+    fG.add(rueF, rueTI, rueTD);
+    fG.scale.set(1.5, 1.5, 1.5);  
+    fG.position.set(-60, 2.5, 0); 
+    es.add(fG);
+const PiG = new THREE.Group();
+const PiA = 120;
+const PiL = 15000;
+const MeL = PiL / 2;
+const PilGe= new THREE.PlaneGeometry(PiA, PiL);
+const PilMa = new THREE.MeshPhongMaterial({ 
+    color: 0x333333, 
+    side: THREE.DoubleSide 
+});
+const Pist = new THREE.Mesh(PilGe, PilMa);
+Pist.rotation.x = -Math.PI / 2;
+PiG.add(Pist);
+const liG = new THREE.PlaneGeometry(1.5, 30);
+const liM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+for (let z = -MeL + 100; z < MeL; z += 80) {
+    const li = new THREE.Mesh(liG, liM);
+    li.rotation.x = -Math.PI / 2;
+    li.position.set(0, 0.1, z);  
+    PiG.add(li);
+}
+        const cie = new Sky();
+        cie.scale.setScalar(10000);
+        es.add(cie);
+        const cieU = cie.material.uniforms;
+        cieU['turbidity'].value = 10;
+        cieU['rayleigh'].value = 2;
+        cieU['mieCoefficient'].value = 0.005;
+        cieU['mieDirectionalG'].value = 0.8;
+        const so = new THREE.Vector3();
+        const effectController = {elevation: 10,azimuth: 90};
+        const phi = THREE.MathUtils.degToRad(90 - effectController.elevation);
+        const theta = THREE.MathUtils.degToRad(effectController.azimuth);
+        so.setFromSphericalCoords(1, phi, theta);
+        cieU['sunPosition'].value.copy(so);
+        const sunLight = new THREE.DirectionalLight(0xffffff, 1.5);
+        sunLight.position.copy(so).multiplyScalar(100);  
+        es.add(sunLight);
+        es.add(new THREE.AmbientLight(0xffffff, 1.8));
+const luEs = new THREE.SphereGeometry(1.8, 12, 12);
+const OjX = (PiA / 2) - 2;  
+for (let z = -MeL; z <= MeL; z += 100) {
+    let col = 0xff0000 //0000ff;   
+    if (z <= -MeL + 200) {
+        col = 0x00ff00;  
+    } else if (z >= MeL - 200) {
+        col = 0xff0000;  
+    } else if (z % 1000 === 0) {
+        col = 0xffffff;  
+    }
+    const MLu = new THREE.MeshBasicMaterial({ color: col });
+    const l1 = new THREE.Mesh(luEs, MLu);
+    l1.position.set(-OjX, 1.2, z);
+    PiG.add(l1);
+    const l2 = new THREE.Mesh(luEs, MLu);
+    l2.position.set(OjX, 1.2, z);
+    PiG.add(l2);
+    if (z < -MeL + 2000 && z % 200 === 0) {
+        const ALu = new THREE.Mesh(
+            new THREE.SphereGeometry(0.6, 8, 8), 
+            new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        ALu.position.set(0, 0.2, z);
+        PiG.add(ALu);
+    }
+}
+PiG.rotation.y = Math.PI / 2; 
+PiG.position.set(0, -2, 0);  
+es.add(PiG);
+const PaG = new THREE.PlaneGeometry(30000, 30000);
+const PaM = new THREE.MeshPhongMaterial({ color: 0x37802e }); 
+const Pa = new THREE.Mesh(PaG, PaM);
+Pa.rotation.x = -Math.PI / 2;
+Pa.position.y = -2.1;  
+es.add(Pa);
+    fG.add(
+        fusP, nar, AldeM, AlizM, Colfin, Esd, Esi, mo, Caaba, aiT,tai,tad
+    );
+    fG.rotation.x = Math.PI ; 
+    fG.scale.set(1.5, 1.5, 1.5); 
+    es.add(fG);
+function crePTe() {
+    const can = document.createElement('canvas');
+    can.width = 64; can.height = 64;
+    const ctx = can.getContext('2d');
+    const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.2, 'rgba(255,255,255,1)');
+    grad.addColorStop(0.4, 'rgba(255,200,0,1)');  
+    grad.addColorStop(1, 'rgba(255,0,0,0)');      
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(can);
+}
+const eTe = crePTe();  
+const pCo = 500;  
+const pGe = new THREE.BufferGeometry();
+const pos = new Float32Array(pCo * 3); 
+const col = new Float32Array(pCo * 3);    
+for (let i = 0; i < pCo * 3; i++) {
+    pos[i] = 0;
+    col[i] = 1;  
+}
+pGe.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+pGe.setAttribute('color', new THREE.BufferAttribute(col, 3));
+const pMat = new THREE.PointsMaterial({
+    size: 1.5,  
+    map: eTe,
+    blending: THREE.AdditiveBlending,  
+    depthTest: true,
+    depthWrite: false,  
+    transparent: true,
+    vertexColors: true 
+});
+const Llam = new THREE.Points(pGe, pMat);
+Llam.position.set(8, 0.0, 0);  
+fG.add(Llam);  
+const parD = [];
+for (let i = 0; i < pCo; i++) {
+    parD.push({
+        velocity: new THREE.Vector3(
+            (Math.random() - 0.5) * 0.1,  
+            (Math.random() - 0.5) * 0.1, 
+            Math.random() * 0.5 + 0.2    
+        ),
+        life: Math.random() * 0.5 + 0.2  
+    });
+}
+
+let velocity = 0;
+const acceleration = 0.05;
+const friction = 0.97; 
+const maxSpeed = 1.5;
+const turnSpeed = 0.03;
+let currentCameraMode = 'Follow'; 
+const keystate = {};  
+window.addEventListener('keydown', (e) => {
+    keystate[e.code] = true;
+    switch (e.key.toLowerCase()) {
+        case 'e': 
+            currentCameraMode = 'BirdView'; 
+            console.log("Cámara: Cenital");
+            break; 
+        case 's': 
+            currentCameraMode = 'SideLeft'; 
+            console.log("Cámara: Lateral Izquierda");
+            break; 
+        case 'f': 
+            currentCameraMode = 'SideRight'; 
+            console.log("Cámara: Lateral Derecha");
+            break; 
+        case 'd': 
+            currentCameraMode = 'Follow'; 
+            console.log("Cámara: Persecución");
+            break; 
+        case 'o': 
+            currentCameraMode = 'Orbitar'; 
+            console.log("Cámara: Orbitar");
+            break; 
+    }
+});
+
+window.addEventListener('keyup', (e) => {
+    keystate[e.code] = false;
+});
+function animate() {
+        const delta = re.getDelta(); 
+        requestAnimationFrame(animate);
+
+if (!jI || jT) {
+        rend.render(es, ca);
+        return; 
+    }
+
+    if (keystate['ArrowUp']) {
+        velocity += acceleration;
+    }
+    if (keystate['ArrowDown']) {
+        velocity -= acceleration;
+    }
+const turnSpeed = 0.03;  
+if (keystate['Numpad8']) fG.rotateZ(turnSpeed);  
+if (keystate['Numpad2']) fG.rotateZ(-turnSpeed);   
+if (keystate['Numpad4']) fG.rotateX(turnSpeed);   
+if (keystate['Numpad6']) fG.rotateX(-turnSpeed); 
+    velocity *= friction;
+    if (velocity > maxSpeed) velocity = maxSpeed;
+    if (velocity < -maxSpeed) velocity = -maxSpeed; 
+    const direction = new THREE.Vector3(-1, 0, 0);
+    direction.applyQuaternion(fG.quaternion);
+    fG.position.addScaledVector(direction, velocity);
+    if (Math.abs(velocity) > 0.01) {
+        const reverseFactor = velocity > 0 ? 1 : -1;
+        if (keystate['ArrowRight']) {
+            fG.rotation.y += turnSpeed * reverseFactor;
+        }
+        if (keystate['ArrowLeft']) {
+            fG.rotation.y -= turnSpeed * reverseFactor;
+        }
+    }
+        if (con) con.enabled = false; 
+        switch (currentCameraMode) {
+            case 'Follow':
+		const relativeOffset = new THREE.Vector3(5, -10, 0);
+                const cameraPos = relativeOffset.applyMatrix4(fG.matrixWorld); 
+                ca.position.copy(cameraPos);
+                const targetFollow = fG.position.clone();
+                const forwardDir = new THREE.Vector3(-20, -10, 0).applyQuaternion(fG.quaternion);
+                targetFollow.add(forwardDir);
+                ca.lookAt(targetFollow);
+                break;
+            case 'BirdView':
+                ca.position.set(fG.position.x,fG.position.y+ 150, fG.position.z);
+                ca.lookAt(fG.position);
+                break;
+            case 'SideLeft':
+                ca.position.set(fG.position.x, fG.position.y, fG.position.z-50); 
+                ca.lookAt(fG.position);
+                break;
+            case 'SideRight':
+                ca.position.set(fG.position.x, fG.position.y, fG.position.z+50); 
+                ca.lookAt(fG.position);
+                break;
+            case 'Orbitar':
+                con.enabled = true
+                break;
+        }
+const positionsAttr = pGe.attributes.position;
+const colorsAttr = pGe.attributes.color;
+const engineIntensity = Math.max(0, velocity / maxSpeed);
+if (velocity < 0.05) {
+    pMat.visible = false;
+} else {
+    pMat.visible = true;
+    pMat.opacity = 0.4 + (engineIntensity * 0.6);
+}
+for (let i = 0; i < pCo; i++) {
+    const data = parD[i];
+    const speedFactor = 1 + (engineIntensity * 0.01); //engineIntensity * 5
+    positionsAttr.setX(i, positionsAttr.getX(i) + data.velocity.x * speedFactor);
+    positionsAttr.setY(i, positionsAttr.getY(i) + data.velocity.y * speedFactor);
+    positionsAttr.setZ(i, positionsAttr.getZ(i) + data.velocity.z * speedFactor);
+    data.life -= delta;
+    if (data.life > 0) {
+        const ageRatio = 1 - (data.life / data.maxLife); 
+        const coneFactor = 1 - (ageRatio * 0.01);  
+        positionsAttr.setY(i, positionsAttr.getY(i) * coneFactor);
+        positionsAttr.setZ(i, positionsAttr.getZ(i) * coneFactor);
+        colorsAttr.setXYZ(i, 1, 0.4 + (1 - ageRatio) * 0.6, 0.1); 
+    } else {
+        const baseSize = 0.4;
+        positionsAttr.setXYZ(i, 0,(Math.random() - 0.5) * baseSize,(Math.random() - 0.5) * baseSize);
+        data.maxLife = Math.random() * 0.05 + 0.05;  
+        data.life = data.maxLife;
+        data.velocity.set(0.01 + Math.random() * 0.4, 0, 0); //(0.8 + Math.random() * 0.4, 0, 0)
+    }
+}
+
+
+positionsAttr.needsUpdate = true;
+colorsAttr.needsUpdate = true;
+if (fG.position.y < 0.1 && velocity > 0.1) {
+        // ¡CHOQUE!
+        jT = true;
+        document.getElementById('pantalla-gameover').style.display = 'flex';
+        
+        // Aquí podrías activar tu sistema de partículas para simular la explosión
+        if (typeof crearExplosion === "function") {
+            crearExplosion(fG.position);
+        }
+    }
+        rend.toneMapping = THREE.ACESFilmicToneMapping;
+        rend.toneMappingExposure = 0.5;
+        rend.render(es, ca);
+    }
+    animate();
+    window.addEventListener('resize', () => {
+        ca.aspect = window.innerWidth / window.innerHeight;
+        ca.updateProjectionMatrix();
+        rend.setSize(window.innerWidth, window.innerHeight);
+    });
+
+</script>
+ 
+
+
+</body>
+</html>
